@@ -1,5 +1,9 @@
 [Welcome](Welcome) to the lab!
 
+## Blog Drafts
+- [Go for JS developers](blog-go-for-js-i)
+- [Vim Plugins: Ale](blog-vim-plugins-ale)
+
 ## Notes
 - [Bash](Bash)
 - [Clojure](Clojure)
@@ -9,6 +13,7 @@
 - [Elm](Elm)
 - [Emacs and Spacemacs](Emacs-&-Spacemacs)
 - [Git](Git)
+- [Go](Go)
 - [Heroku](Heroku)
 - [Homebrew](Homebrew)
 - [JavaScript - Design Patterns](JavaScript-Design-Patterns)
@@ -26,8 +31,9 @@
 - [SQLite](SQLite-3)
 - [Swift](Swift)
 - [Tmux](Tmux)
+- [TypeScript](TypeScript)
 - [Ubuntu](Ubuntu)
 - [Vim](Vim)
 
 ## Projects
-- [JS RSS Reader](RSS-Reader)
+- [JS RSS Reader](projects-rss-reader)
