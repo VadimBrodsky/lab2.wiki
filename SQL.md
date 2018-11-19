@@ -5,7 +5,7 @@
 CREATE DATABASE khan_academy;
 CREATE TABLE groceries (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER );
 /* Auto increments using SERIAL */
-CREATE TABLE exercise_logs (id SERIAL PRIMARY KEY AUTOINCREMENT, type TEXT, minutes INTEGER, calories INTEGER, heart_rate INTEGER);
+CREATE TABLE exercise_logs (id SERIAL PRIMARY KEY , type TEXT, minutes INTEGER, calories INTEGER, heart_rate INTEGER);
 
 /* Inserts data */
 INSERT INTO groceries VALUES (1, 'Bananas', 4);
@@ -53,4 +53,46 @@ SELECT * FROM exercise_logs WHERE type IN (SELECT type FROM drs_favorites WHERE 
 
 /* Group and Rename with AS */
 SELECT type, SUM(calories) AS total_calories FROM exercise_logs GROUP BY type;
+
+/* HAVING to apply the condition to a grouped value */
+SELECT type, SUM(calories) AS total_calories FROM exercise_logs GROUP BY type HAVING SUM(calories) > 150;
+SELECT type, AVG(calories) AS avg_calories FROM exercise_logs GROUP BY type HAVING AVG(calories) > 70; 
+SELECT type FROM exercise_logs GROUP BY type HAVING COUNT(*) >= 2;
+
+/* Calculations */
+SELECT COUNT(*) FROM exercise_logs WHERE heart_rate > 220 - 30;
+
+SELECT COUNT(*) FROM exercise_logs WHERE
+    heart_rate >= ROUND(0.50 * (220-30)) 
+    AND  heart_rate <= ROUND(0.90 * (220-30));
+
+/* CASE to create a new clumns with conditional values */
+SELECT type, heart_rate,
+    CASE 
+        WHEN heart_rate > 220-30 THEN 'above max'
+        WHEN heart_rate > ROUND(0.90 * (220-30)) THEN 'above target'
+        WHEN heart_rate > ROUND(0.50 * (220-30)) THEN 'within target'
+        ELSE 'below target'
+    END as hr_zone
+FROM exercise_logs;
+
+/* New column grouping */
+SELECT COUNT(*),
+    CASE 
+        WHEN heart_rate > 220-30 THEN 'above max'
+        WHEN heart_rate > ROUND(0.90 * (220-30)) THEN 'above target'
+        WHEN heart_rate > ROUND(0.50 * (220-30)) THEN 'within target'
+        ELSE 'below target'
+    END as hr_zone
+FROM exercise_logs
+GROUP BY hr_zone;
+
+SELECT COUNT(*), 
+  CASE
+    WHEN number_grade > 90 THEN 'A'
+    WHEN number_grade > 80 THEN 'B'
+    WHEN number_grade > 70 THEN 'C'
+    ELSE 'F'
+  END AS letter_grade
+FROM student_grades GROUP BY letter_grade;
 ```
