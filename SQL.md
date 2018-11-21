@@ -95,4 +95,18 @@ SELECT COUNT(*),
     ELSE 'F'
   END AS letter_grade
 FROM student_grades GROUP BY letter_grade;
+
+/* Cross join */
+SELECT * FROM student_grades, students;
+
+/* Inner join, implicit */
+SELECT * FROM student_grades, students WHERE student_grades.student_id = students.id;
+
+/* explicit inner join - JOIN */
+SELECT * FROM students JOIN student_grades ON students.id = student_grades.student_id;
+
+SELECT first_name, last_name, email, test, grade FROM students
+    JOIN student_grades
+    ON students.id = student_grades.student_id
+    WHERE grade > 90;
 ```
