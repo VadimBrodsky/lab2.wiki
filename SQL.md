@@ -1,5 +1,64 @@
 # SQL
 
+## PostgreSQL
+
+### Exposes commands in shell:
+- `createdb`
+- `dropdb`
+- `psql`
+
+### Postgres Interactive Terminal
+
+```shell
+psql <dbname> -C   # run a single SQL command
+psql -U <username> # connect to server with a given user
+```
+
+### Listing Databases and Tables
+- `\list` or `\l` list all databases
+- `\connect` or `\c` to connect to a database
+- `\dt` to list tables
+
+### Quotes in SQL
+- Usually table names, column names and keywords are case insensitive
+- Single quotes are used for string literals
+- Double quotes or backticks (mysql only) for words that conflict with SQL keywords, or when case sensitivity is desired
+
+```sql
+SELECT id from Employee;
+SELECT Id from Employee;
+SELECT 'id' from Employee;
+SELECT "Id" from Employee;
+```
+
+### SELECT
+- Returns a result set
+- `FROM` allows one or more elements to be returned from a relation
+- Elements are returned in the order the are asked for
+- Generally a bad form to select `*`
+  - Future schema changes will not affect results
+  - Developer intent is clear
+  - Less I/O
+
+### AS
+- The `AS` keyword can be used to give a table or column a local name or "alias"
+- Only impacts the current query
+
+```sql
+SELECT p.productname AS title FROM Product AS P;
+```
+
+
+## Examples
+
+```sql
+SELECT * FROM Employee;
+SELECT id, firstname, lastname FROM Employee;
+```
+
+
+
+
 ```sql
 /* Create the table */
 CREATE DATABASE khan_academy;
