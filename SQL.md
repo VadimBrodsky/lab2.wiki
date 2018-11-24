@@ -48,6 +48,62 @@ SELECT "Id" from Employee;
 SELECT p.productname AS title FROM Product AS P;
 ```
 
+### WHERE
+- Used to filter result set with a condition
+- The condition is a predicate what evaluates to true, false or undefined
+
+```sql
+SELECT firstname, lastname FROM Employees WHERE lastname = 'Leverling'
+```
+
+#### Conditions
+
+```sql
+-- `<`, `>`, `>=`, `<=`, `=`
+age > 21
+
+-- Not equal: `<>`, or `!=`
+isDeleted != TRUE
+
+-- Within a range
+temperature BETWEEN 68 AND 75
+
+-- Member of a set
+companyname IN ('Microsoft', 'LinkedIn')
+
+-- String ends with
+email LIKE '%.gov'
+
+-- String includes
+summary LIKE '%spicy%'
+
+-- String length
+blilling_state LIKE '__'
+
+-- Case insensitive ILIKE (Postgres only)
+email ILIKE '%gmail.com'
+```
+
+#### Boolean
+- Boolean logic operators
+- Operate on conditions
+- Brackets for clarity
+
+```sql
+SELECT productname FROM Product WHERE (unitprice > 60 AND unitsinstock > 20)
+```
+
+### Core Functions
+- Each database set of core functions is slightly different
+- Some work across databases `lower, max, min, count, substr, etc...`
+- Can be used in a comparison or as an additional column
+
+```sql
+SELECT productname FROM Product WHERE lower(productname) LIKE '%dried%'
+SELECT lower(productname) AS label FROM Product
+```
+
+
 
 ## Examples
 
