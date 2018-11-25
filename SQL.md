@@ -53,7 +53,7 @@ SELECT p.productname AS title FROM Product AS P;
 - The condition is a predicate what evaluates to true, false or undefined
 
 ```sql
-SELECT firstname, lastname FROM Employees WHERE lastname = 'Leverling'
+SELECT firstname, lastname FROM Employees WHERE lastname = 'Leverling';
 ```
 
 #### Conditions
@@ -90,7 +90,7 @@ email ILIKE '%gmail.com'
 - Brackets for clarity
 
 ```sql
-SELECT productname FROM Product WHERE (unitprice > 60 AND unitsinstock > 20)
+SELECT productname FROM Product WHERE (unitprice > 60 AND unitsinstock > 20);
 ```
 
 ### Core Functions
@@ -99,8 +99,54 @@ SELECT productname FROM Product WHERE (unitprice > 60 AND unitsinstock > 20)
 - Can be used in a comparison or as an additional column
 
 ```sql
-SELECT productname FROM Product WHERE lower(productname) LIKE '%dried%'
-SELECT lower(productname) AS label FROM Product
+SELECT productname FROM Product WHERE lower(productname) LIKE '%dried%';
+SELECT lower(productname) AS label FROM Product;
+```
+
+### Debugging Conditions
+- Conditions can be evaluated directly with a `SELECT` statement
+
+```sql
+SELECT 'jonathan@example.com' LIKE '%@example.com'; -- TRUE
+SELECT 'jonathan@gmal.com' LIKE '%@example.com';    -- FALSE
+```
+
+### Sorting
+- An `ORDER BY` clause declares the desired sorting of the result set
+- Specify sort direction as `ASC` or `DESC`
+- Multiple sorts and directions may be provided, separated by commas
+
+```sql
+SELECT productname, unitprice FROM Product ORDER BY unitprice DESC;
+
+SELECT productname, unitprice
+FROM Product
+WHERE unitprice BETWEEN 9.6 AND 11
+ORDER BY unitprice ASC, productname DESC;
+```
+
+### Limiting
+- When dealing with large result sets, sometimes we just want the first N rows
+- A `LIMIT` clause allows us to specify how many we want
+- Performance can be much higher, if the database doesn't have to examine each record for sorting purposes
+
+```sql
+SELECT productname, unitprice
+FROM Product
+ORDER BY unitprice DESC
+LIMIT 3;
+```
+
+### Offsetting
+- Means to start with the Nth result
+- We can paginate over a set of results using a `LIMIT` and `OFFSET`
+
+```sql
+SELECT productname, unitprice
+FROM Product
+ORDER BY unitprice DESC
+LIMIT 3
+OFFSET 3;
 ```
 
 
