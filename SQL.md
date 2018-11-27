@@ -149,6 +149,62 @@ LIMIT 3
 OFFSET 3;
 ```
 
+### JOIN: Assemble tables together
+- The `JOIN`ing is done on a related column between the tables
+- Four types of join, that differ in terms of how "incomplete" matches are handled
+- `LEFT`, `RIGHT` and `FULL JOIN` are sometimes referred to as `OUTER` joins
+- In general, an `OUTER` join allows for the possibility that one or more rows may be partially empty, due to not having a corresponding match in the other table
+- `SELECT *` is generally a bad idea, and it's particularly dangerous in the context of a `JOIN`
+- Choose columns with care, and alias any duplicates
+
+
+#### INNER JOIN
+- Only rows that have "both ends" of the match will be selected
+- Incomplete matches will not be selected
+
+```sql
+SELECT *
+FROM CustomerOrder AS o
+INNER JOIN Customer AS c
+ON o.customerId = c.id;
+```
+
+```sql
+SELECT o.id, o.customerid, o.amount, c.name
+FROM CustomerOrder AS o
+INNER JOIN Customer AS c
+ON o.customerid = c.id;
+```
+
+### LEFT JOIN
+- Rows from LEFT of join will be selected no matter what
+
+```sql
+SELECT *
+FROM CustomerOrder AS o
+LEFT JOIN Customer AS c
+ON c.id = o.customerId;
+```
+
+### RIGHT JOIN
+- Rows from RIGHT of join will be selected no matter what
+
+```sql
+SELECT *
+FROM CustomerOrder AS o
+RIGHT JOIN Customer AS c
+ON o.customerId = c.id;
+```
+
+### FULL JOIN
+- All rows in both tables are selected
+
+```sql
+SELECT *
+FROM CustomerOrder AS o
+FULL JOIN Customer AS c
+ON o.customerId = c.id;
+```
 
 
 ## Examples
