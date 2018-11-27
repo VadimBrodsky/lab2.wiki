@@ -176,7 +176,7 @@ INNER JOIN Customer AS c
 ON o.customerid = c.id;
 ```
 
-### LEFT JOIN
+#### LEFT JOIN
 - Rows from LEFT of join will be selected no matter what
 
 ```sql
@@ -186,7 +186,7 @@ LEFT JOIN Customer AS c
 ON c.id = o.customerId;
 ```
 
-### RIGHT JOIN
+#### RIGHT JOIN
 - Rows from RIGHT of join will be selected no matter what
 
 ```sql
@@ -196,7 +196,7 @@ RIGHT JOIN Customer AS c
 ON o.customerId = c.id;
 ```
 
-### FULL JOIN
+#### FULL JOIN
 - All rows in both tables are selected
 
 ```sql
@@ -206,6 +206,107 @@ FULL JOIN Customer AS c
 ON o.customerId = c.id;
 ```
 
+### Aggregate Functions
+- Perform a calculation on a set of values, to arrive at a single value
+- Each RDBMS has its own functions, but they all generally have a foundational set:
+  - `SUM` Adds values together
+  - `COUNT` Counts the number of values
+  - `MIN`/`MAX` Find the min/max values
+  - `AVG` Calculates the mean of the values
+
+```sql
+SELECT sum((1 - discount) * unitprice * quantity)
+AS revenue
+FROM OrderDetail;
+```
+
+#### Aggregate Functions and GROUP BY
+- Imagine we have this JOIN query, and we total amount per customer
+- This involves finding the relevant rows to consolidate and summing them up
+- A relational DB is perfect for this tasks
+- When you `SELECT`, aggregate and `GROUP BY` must agree
+
+```sql
+SELECT c.id, c.name, o.amount
+FROM CustomerOrder AS o
+INNER JOIN Customer AS c
+ON o.customerid = c.id;
+```
+
+- We can specify which rows to consolidate via a `GROUP BY` clause
+- Then we can `SELECT` an aggregate function, describing what to do on the groups of rows
+
+```sql
+SELECT c.id, c.name, sum(o.amount)
+FROM CustomerOrder AS o
+INNER JOIN Customer AS c
+ON o.customerid = c.id
+GROUP BY c.id;
+```
+
+#### Concatenating In Aggregate
+- Concatenating string together can be done in most databases
+
+```SQL
+-- MySQL
+SELECT group_concat(productname ORDER BY productname DESC SEPARATOR ', ') FROM PRODUCT;
+
+-- SQLite
+SELECT group_concat(productname, ', ') FROM Product;
+
+-- PG
+SELECT string_agg(productname, ', ') FROM Product;
+```
+
+#### Filtering grouped results
+- A `WHERE` clause is used to examine individual rows
+- It cannot be used with an aggregate function
+- A `HAVING` clause is used to examine groups, and include or exclude them from the result set
+- It fine to use both in the same query, sometimes increasing performance of the query
+  - `WHERE` to disregard irrelevant rows
+  - `HAVING` to disregard irrelevant groups
+
+```sql
+-- error: column "month_sum" does not exist
+SELECT month, sum(amount) A SS month_sum
+FROM CustomerOrder
+WHERE month_sum >= 300
+GROUP BY month;
+```
+
+```sql
+-- HAVING instead of WHERE which  happens after the grouping
+SELECT month, sum(amount) AS month_sum
+FROM CustomerOrder
+GROUP BY month
+HAVING sum(amount) >= 300;
+```
+
+### Subquery
+- A `SELECT` query can be nested in another query
+- Useful when results from the database are needed in order to define "outer" query
+- Inner query cannot  mutate data
+- Sometimes the RDBMS doesn't support `ORDER BY` within the subquery (MySQL)
+
+```sql
+SELECT *
+FROM Product
+WHERE categoryid=(
+  SELECT id
+  FROM Category
+  WHERE categoryname='Beverages'
+);
+```
+
+
+Group by multiple rows
+
+```sql
+SELECT cusomerid, month, sum(amount)
+FROM CustomerOrder
+GROUP BY month, customerid;
+```
+
 
 ## Examples
 
@@ -213,8 +314,6 @@ ON o.customerId = c.id;
 SELECT * FROM Employee;
 SELECT id, firstname, lastname FROM Employee;
 ```
-
-
 
 
 ```sql
