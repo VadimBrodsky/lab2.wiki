@@ -298,7 +298,6 @@ WHERE categoryid=(
 );
 ```
 
-
 Group by multiple rows
 
 ```sql
@@ -307,16 +306,90 @@ FROM CustomerOrder
 GROUP BY month, customerid;
 ```
 
+### Creating Records
+- Add new records to a table via an `INSERT INTO` statement, indicating the table to insert into
+- This must be followed by a `VALUES` expression, with an array containing the corresponding data
+- In the order aligned with the table columns
+- Anytime new data is added to the database it must be sanitized to avoid SQL injection attacks
+- SQL driver / library helps to avoid SQL injection, by adding placeholders in the query that get sanitized
+
+```sql
+INSERT INTO Customer VALUES (8424, 'Johny Appleseed', 'Likes apples');
+INSERT INTO Customer (name, notes) VALUES ('Johny Appleseed', 'Likes apples');
+```
+
+```javascript
+db.exec(`INSERT INTO Customer (name, notes) VALUES ($1, $2)`, ['Johny Appleseed', 'Likes apples']);
+```
+
+### Deleting Records
+- Delete a table completely, including column definitions, indices, etc...
+- Delete all records from a table, while leaving the structure and indices intact
+- One or more rows can be deleted while leaving the rest intact, via a `WHERE` clause
+
+```sql
+DROP TABLE Customer;
+DELETE FROM Customer;
+DELETE FROM Customer WHERE name = 'Juicero';
+```
+
+### Transactions
+- Sometimes we need to perform a multi-statement operations (create an `Order` and several `OrderDetail` items)
+- What would happen if the `Order` was created, but something went wrong with creating one of the `OrderDetails`s?
+- A half valid state of inserting a row is worse than failing completely
+- Surround multiple statements with `BEGIN` and `COMMIT` to include them in a transaction
+- Can include multiple rounds of communication between the database and the server
+
+```sql
+INSERT INTO CustomerOrder ...; -- create new order
+INSERT INTO OrderDetail   ...; -- add order item to it
+INSERT INTO OrderDetail   ...; -- something goes wrong
+```
+
+```sql
+BEGIN;
+INSERT INTO CustomerOrder ...; -- create new order
+INSERT INTO OrderDetail   ...; -- add order item to it
+INSERT INTO OrderDetail   ...;
+INSERT INTO OrderDetail   ...;
+COMMIT;                        -- save
+```
+
+```sql
+BEGIN;
+INSERT INTO CustomerOrder ...; -- create new order
+INSERT INTO OrderDetail   ...; -- add order item to it
+INSERT INTO OrderDetail   ...; -- something goes wrong
+ROLLBACK;                      -- revert
+```
+
+#### ACID
+Principles that guarantee data consistency, even when things go wrong:
+- Atomic - All of the operations are treated as a single "all or nothing" unit
+- Consistent - Changes from one valid state to another (never halfway)
+- Isolated - How visible are particulars of a transaction before it is complete? When? To whom?
+- Durable - Once it completes, the transaction's results are  stored permanently in the system
+
+##### Transaction Isolation Levels
+- The degree to which other  queries to the database can see, or be influenced by an in-progress transaction
+- Often this a concurrency vs safety and consistency trade-off
+- Fist described in the ANSI SQL-92  standard
+- Read Uncommitted - Dirty reads are possible
+- Reads Committed - Write locks are obtained across the whole transaction, read locks are obtained only for the duration of a `SELECT`. Dirty reads are not possible
+
+##### Read Phenomena: Dirty Reads
+- Able to read the isolated private state in a different SQL statement
+
+
+----
+
 
 ## Examples
 
 ```sql
 SELECT * FROM Employee;
 SELECT id, firstname, lastname FROM Employee;
-```
 
-
-```sql
 /* Create the table */
 CREATE DATABASE khan_academy;
 CREATE TABLE groceries (id INTEGER PRIMARY KEY, name TEXT, quantity INTEGER );
