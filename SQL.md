@@ -376,12 +376,245 @@ Principles that guarantee data consistency, even when things go wrong:
 - Fist described in the ANSI SQL-92  standard
 - Read Uncommitted - Dirty reads are possible
 - Reads Committed - Write locks are obtained across the whole transaction, read locks are obtained only for the duration of a `SELECT`. Dirty reads are not possible
+- Repeatable Read - Read and write locks are obtained across the whole transaction
+- Serializable- Read and write locks are obtained on selected data, range locks are obtained for `WHERE` clauses, highest level of isolation
+- Externally consistent - Google Spanner / CockroachDB
 
 ##### Read Phenomena: Dirty Reads
 - Able to read the isolated private state in a different SQL statement
+- Reading the values of row while its being in a transaction that rolled back
+- Reads committed isolation makes this impossible
+
+```sql
+BEGIN;
+SELECT month FROM CustomerOrder WHERE id = 21;
+
+-- meanhile
+BEGIN;
+UPDATE CustomerOrder SET month=4 WHERE id = 21;
+
+-- dirty read
+SELECT month FROM CustomerOrder WHERE id = 21;
+
+-- rollback the update
+ROLLBACK;
+```
+
+##### Read Phenomena: Non-Repeatable Reads
+- Long running transaction sees changes that another transaction committed to the database
+- Repeatable read isolation makes this impossible
+
+```sql
+BEGIN;
+SELECT month FROM CustomerOrder WHERE id = 21;
+
+-- meanwhile
+BEGIN;
+UPDATE CustomerOrder SET month=4 WHERE id = 21;
+COMMIT;
+
+-- non-repeatable read
+SELECT month FROM CustomerOrder WHERE id = 21;
+```
+
+##### Read Phenomena: Phantom Reads
+- Long running transaction that aggregates data from a range get inconsistent result due another transaction inserting data in to the range
+- Serializable isolation makes this impossible
+
+```sql
+BEGIN;
+SELECT sum(amount) FROM CustomerOrder WHERE month BETWEEN 10 and 12;
+
+-- meanwhile
+BEGIN;
+INSERT INTO CustomerORder(cusomer_id, amount, month) VALUES (22, 40000, 3);
+COMMIT;
+
+-- phantom read
+-- gets different result
+SELECT sum(amount) FROM CustomerOrder WHERE month BETWEEN 10 and 12;
+COMMIT;
+```
+
+#### Databases & Storage Engines
+- PostgreSQL - MVCC storage engine, and possible changes in v12
+- MYSQL
+  - InnoDB - supports transactions, and is the best default choice
+  - MyISAM - no transactions, faster and smaller in some cases
+- SQLite
 
 
-----
+### Updating Records
+- One or more records may be updated at a time
+- Sometimes we want to use current values to calculate new ones
+
+```sql
+UPDATE OrderDetail SET discount = 0.15 WHERE orderid = 10793;
+```
+
+```sql
+-- cannot be applied multiple times
+UPDATE OrderDetail SET discount = 0.15, unitprice = (1 - 0.15) * unitprice
+WHERE orderid = 10793;
+```
+
+```sql
+-- idempotnent, be able to run multiple times with the same result
+UPDATE OrderDetail SET discount = 0.15, unitprice = (1 - 0.15) * (
+  SELECT unitprice FROM Product WHERE id = OrderDetail.productid
+) WHERE orderid = 10793;
+```
+
+### Insert or Update (Upsert)
+- Many RDBMS's allow for some sort of Insert or Update command
+- Widely different implementations and usage - not standard SQL
+- PostgreSQL (10.x) is the most flexible
+- SQLite (3.22.x) only allows Insert or Replace
+- MySQL (4.1) On conflict
+
+
+### Changing the schema
+- We usually have at least one DB per environment (dev, test, staging, prod)
+- Applications that connect to a DB have a hard dependency on a particular schema
+- Having reproducible versions includes the database
+- A happy state, a given git commit (or a set of commits) = reproducible version
+
+#### Migrations
+- Incremental changes to a database
+- Ideally, reversible
+- May start with an initial seed script
+- Applied migrations are stored in a special DB table
+- Ideally backwards compatible
+
+#### Migrations in Node
+- A simple and popular solutions: db-migrate/node-db-migrate
+- Migrations are named and prefixed by time stamp (chronological sorting)
+- Can be purely JS based, or JS that runs SQL scripts
+- ENV var `DATABASE_URL` takes precedence
+
+```shell
+# generate a migration
+./node_modules/.bin/db-migrate create MyMigration --sql-file
+```
+
+```shell
+# running forward
+./node_modules/.bin/db-migrate -e pg up
+```
+
+```shell
+# running down
+./node_modules/.bin/db-migrate -e pg down
+```
+
+### Indices - Memory for time trade-off
+- Extra bookkeeping performed on records for quick retrieval later
+- Useful to use `EXPLAIN` on a SQL query to see the performance and the impact of indices
+- Indices can be created on multiple columns
+- When creating indices the goal is to reduce and possibly eliminate the exhaustive searching done for common or performance sensitive queries
+
+```sql
+CREATE INDEX orderdetail_oid ON OrderDetail(orderid);
+```
+
+```sql
+CREATE INDEX orderdetail_order_customer
+ON OrderDetail(orderid, cusomer_id);
+```
+
+### Column Constraints - Types
+- One of the ways we can constrain values placed in particular columns by types
+- Names and properties of these types may vary from system to system
+- Choice of column type impacts performance and options for indexing and filtering
+
+#### Creating a Table
+- Creating a table gives us the opportunity to define columns as names / type pairs
+- We can forbid null values for one or more column by adding `NOT NULL`
+- A uniqueness constraint may be added to a column via `UNIQUE`, creates an index behind the scenes
+- Primary Key - a combination of `NOT NULL` and `UNIQUE` constraint
+- Often will have one identity column  in each table that serves as the id for each addressable record
+- Often we want the IDs to auto-increment
+  - In MySQL we have to specify `AUTO_INCREMENT`
+  - In PostreSQL we create a `SEQUENCE` as our source of incrementing values, the `SERIAL` types does this automatically
+  - In SQLite an implicit `rowid` column, unless explicitly opt out, but can run into id reuse problems wen we delete rows and add new ones
+- Foreign keys - used to enforce the other end of a relationship, validates against a column in a foreign table
+
+```sql
+CREATE TABLE UserPreferences (
+  id             INT PRIMARY KEY NOT NULL, -- an interger
+  favorite_color CHAR(6), --exactly 6 characters
+  age            SMALLINT, -- a small integer
+  birth_date     DATE NOT NULL, -- date (may or may not include time)
+  notes          VARCHAR(255), -- up to 255 characters
+  is_active      BOOLEAN NOT NULL -- boolean
+);
+```
+
+```sql
+CREATE TABLE UserAccount (
+  email VARCHAR(255) UNIQUE NOT NULL,
+  name VARCHAR(255)
+);
+-- manually create the index
+CREATE UNIQUE INDEX u_email ON UserAccount(email);
+```
+
+```sql
+-- MySQL
+CREATE TABLE UserAccount (
+  email VARCHAR(255) PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(255)
+);
+```
+
+```sql
+-- PostgreSQL
+CREATE SEQUENCE UserAccount_id_seq;
+CREATE TABLE UserAccount (
+  id INTEGER PRIMARY KEY DEFAULT nextval('UserAccount_id_seq'),
+  name VARCHAR(255)
+);
+ALTER SEQUENCE UserAccount_id_seq OWNED BY UserAccount.id;
+```
+
+```sql
+-- PostgreSQL
+CREATE TABLE UserAccount(
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255),
+);
+INSERT INTO UserAccount(name) VALUES ('foo');
+```
+
+```sql
+-- SQLite
+CREATE TABLE UserAccount (name TEXT);
+INSERT INTO UserAccount(name) VALUES ('foo'), ('bar'), ('baz');
+
+SELECT rowid, name FROM UserAccount;
+```
+
+```sql
+-- SQLite using AUTOINCEMENT to avoid reusing ids
+CERATE TABLE UserAccount (
+  id INTEGER PRIMARY KEY AUTOINCEMENT,
+  name TEXT
+);
+```
+
+```sql
+-- Foregin keys
+CREATE TABLE Customer (id SERIAL PRIMARY KEY), name VARCHAR(255)
+CREATE TABLE CustomerOrder (
+  id SERIAL PRIMARY KEY,
+  customerid INTEGER NOT NULL REFERENCES Customer(id),
+  amount REAL,
+  month INTEGER DEFAULT 5 NOT NULL
+);
+```
+
+
+-----------
 
 
 ## Examples
