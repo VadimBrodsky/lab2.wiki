@@ -613,6 +613,160 @@ CREATE TABLE CustomerOrder (
 );
 ```
 
+### Triggers
+- A function stored in the database, bound to the table it operates on
+- Executed either before or after several specific events (Insert, Update, Delete, etc...)
+- Can run on a per-statement or per-row basis
+- May be mysterious if database consumers don't know a trigger exists
+
+```sql
+-- MySQL
+CREATE TRIGGER LogPermissionChange
+  AFTER UPDATE ON User
+  FOR EACH ROW
+BEGIN
+  IF OLD.permissions != NEW.permissions THEN
+    INSERT INTO UserPermissionsLog (userid, before, after, changed_at)
+    VALUES (OLD.id, OLD.permissions, NEW.permissions, NOW());
+  END IF;
+END;
+```
+
+```sql
+---PostgreSQL
+CREATE TRIGGER LogPermissionChange
+  AFTER UPDATE ON User
+  FOR EACH ROW EXECUTE PROCEDURE log_user_permissions();
+
+-- reuse the same stored procedure on INSERT
+CREATE TRIGGER LogPermissionChange
+  AFTER EACH INSERT ON User
+  FOR EACH ROW EXECUTE PROCEDURE log_user_permissions();
+
+-- create the stored procedure
+-- also can CREATE OR REPLACE FUNCTION
+CREATE FUNCTION log_user_permissions()
+  RETURNS trigger AS
+$$
+BEGIN
+  IF OLD.permissions != NEW.permissions THEN
+    INSERT INTO UserPermissionLog (userid, before, after, changed_at)
+    VALUES (OLD.id, OLD.permissions, NEW.permissions, NOW());
+  END IF;
+  RETURN NEW;
+END;
+$$
+LANGUAGE 'plpgsql';
+```
+
+Stored procedures can be used for more than just triggers
+
+```sql
+CREATE FUNCTION addition(a INTERGER, b INTEGER) RETURNS INTEGER AS
+$$
+BEGIN
+  RETURN a + b;
+END;
+$$
+LANGUAGE 'plpgsql';
+
+-- used
+SELECT add_numbers(3, 5) AS the_answer;
+```
+
+### Views
+- Named `SELECT` query that is stored in the database
+- DRY principle works for databases too
+- Re-calculated each time they run
+- User access can be restricted
+
+```sql
+CREATE VIEW top_product_sales AS
+  SELECT p.id, p.productname, sum(od.quantity * od.unitprice) AS sales
+  FROM Product AS p
+  LEFT JOIN OrderDetail AS od ON od.productid = p.id
+  GROUP BY p.id
+  ORDER BY sales DESC LIMIT 4;
+
+-- use the view
+SELECT * FROM top_product_sales;
+```
+
+### Prepared Statements
+- Often DB driven applications involve many very similar calls to the database
+- Each of these has to to be parsed as if it's a completely new query
+- Pre-parsed SQL queries without values
+- Sent to the database in binary format for direct use along with values
+- Security benefit: queries are parsed without involving untrusted values
+- Client side prepared statements live in memory and need to be re-established each time we make a new connection to the database
+
+```javascript
+// example js implementation
+const setupPreparedStatementes = async (db) => ({
+  getCustomers: await db.prepare('SELECT * FROM Customer'),
+});
+// use
+let customers = await db.statments.getCustomers.all();
+```
+
+### Materialized Views
+- Like views, the query that defines it lives in the database
+- Results are not re-calculated on each query
+  - Temporary read-only table
+  - containing the view's result set
+  - have to deliberately refresh it
+- Support
+  - PostgreSQL officially supports it
+  - Not supported in SQLite
+  - Not supported in MySQL officially, there is a hack
+- Refreshing a materialized view  is usually done in a trigger
+
+```sql
+-- PostgreSQL
+CREATE MATERIALIZED VIEW MV_ExampleAccounts AS
+  SELECT * FROM UserAccount WHERE lower(email) LIKE '%example.com';
+
+-- use it
+SELECT email FROM MV_ExampleAccoutns;
+
+-- refresh
+REFRES MATERIALIZED VIEW MV_ExampleAccounts;
+```
+
+#### MySQL - Materialized Views
+- Not officially supported
+- Can build a polyfill
+  - Query is stored in the DB
+  - Results are cached and can be queried against
+  - Run SQL to update the cached data
+
+```sql
+-- MySQL
+-- Step 1: Define a regular view  to store the query
+CREATE IF NOT EXISTS VIEW V_CustomerStats AS
+  SELECT ...;
+
+-- Step 2: Create a new table based on the view result set
+CREATE TABLE MV_CustomerStats AS SELECT * FROM V_CustomerStats;
+CREATE INDEX MV_CustomerStatsId ON MV_CusomerStats(id);
+
+-- Step 3: Get the table's result set
+SELECT * FROM MV_CusomerStats;
+
+-- Step 4: Refresh the data in the table, using RENAME query
+-- Create a new table for the updated result set
+CREATE TABLE MV_CustomerStats_new AS SELECT * FROM V_CustomerStats;
+CREATE INDEX MV_CUstomerStatsId ON MV_CustomerStats_new(id);
+
+-- Move the new table into position and the old one out of position
+-- in the same RENAME query
+RENAME TABLE MV_CustomerStats TO MV_CustomerStats_old, MV_CustomerStats_new TO MV_CustomerStats;
+
+-- Get rid of the old data
+DROP TABLE MV_CustomerStats_old;
+```
+
+
 
 -----------
 
