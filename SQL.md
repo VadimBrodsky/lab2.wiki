@@ -760,13 +760,164 @@ CREATE INDEX MV_CUstomerStatsId ON MV_CustomerStats_new(id);
 
 -- Move the new table into position and the old one out of position
 -- in the same RENAME query
-RENAME TABLE MV_CustomerStats TO MV_CustomerStats_old, MV_CustomerStats_new TO MV_CustomerStats;
+RENAME TABLE MV_CustomerStats TO MV_CustomerStats_old, 
+             MV_CustomerStats_new TO MV_CustomerStats;
 
 -- Get rid of the old data
 DROP TABLE MV_CustomerStats_old;
 ```
 
+### NoSQL
+- Includes things like wide-column stores (hbase), key value stores (redis, dynamodb), document stores (mongodb)
+- Often sacrifice consistency in favor of availability, cluster-ability and speed
 
+#### NoSQL: Document Stores
+- Instead of tuples being stored in relations, we have documents in stores
+- Common examples: INdexedDB, MongoDB, CouchDB
+- Document - JSON++ (binary values are usually ok)
+- Often a much more efficient way to store sparse data
+
+#### JSON and Array Column Types
+- Much more than just stringified JSON stored in a column
+- Ability to query deep into hierarchical objects
+- Depending on RDBMs, deep indexing may be possible
+- PostgreSQL 9.2+ support: very good
+- MySQL 5.7.8+ support: Ok
+- SQLite with JSON1 Extension: Meh
+
+#### Creating a JSON column
+- PostreSQL allows a default value, MySQL does not
+- `NOT NULL` and `UNIQUE` apply as usual
+- Lots of JSON functions for constructing, manipulating, searching and serializing JSON
+
+```sql
+-- MySQL
+CREATE TABLE IF NOT EXISTS StoreItem (
+  label TEXT NOT NULL,
+  colors JSON
+);
+
+INSERT INTO StoreItem(label, colors)
+VALUES('Hats', '{ "small": ["red", "blue"], "medium": ["green"], "large": [] }');
+INSERT INTO StoreItem(label, colors)
+VALUES('Flash Drives', '{"capacity64gb": ["silver"]}');
+
+-- Create a JSON array ["one", "two", "three"]
+SELECT JSON_ARRAY('one', 'two', 'three');
+
+-- Create a JSON object {"a": "First", "b": "Second"}
+SELECT JSON_OBJECT('a', 'First', 'b', 'Second');
+```
+
+#### MySQL and JSON: Searching
+- `JSON_SEARCH` can be used for finding a value within a JSON object
+
+```sql
+-- MySQL
+SELECT JSON_SEARCH(
+  -- Check for the presence of a value within an array
+  -- ["foo", "bar", "baz"]
+  JSON_ARRAY('foo', 'bar', 'baz'),
+  'all', -- find "one" or "all" results?
+  'ba%'  -- thing to find, wildcard % is allowed
+); -- ["$[1]", "$[2]"]
+
+SELECT JSON_SEARCH(
+  JSON_OBJECT('properties', JSON_ARRAY('foo', 'bar', 'baz')),
+  'one',
+  'ba%'
+); -- ["$.properties[1]", "$.properties[2]"]
+```
+
+```sql
+-- MySQL
+SELECT * FROM StoreItem
+WHERE JSON SEARCH(lower(colors->"$.small[*]")), 'one', lower('red') IS NOT NULL;
+```
+
+#### PostgreSQL and JSON
+- Using JSONB type improves I/O performance and compressibility
+- Lots of JSON functions for data processing
+
+```sql
+-- PostgreSQL
+SELECT label FROM StoreItem
+WHERE (colors->>'small')::jsonb @> '"purple"'::jsonb
+```
+
+#### PostgreSQL - JSON OPerators
+- `->`, right operand `int`, JSON array element
+  - Example: `'[{"a":"foo"},{"b":"bar"},{"c":"baz"}]'::json->2`
+  - Result: `{"c": "baz"}`
+- `->`, right operand `text`, JSON field by key
+  - Example: `'{"a": {"b":"foo"}}'::json->'a'`
+  - Result: `{"b": "foo"}`
+- `->>`, right operand `int`, JSON array element as text
+  - Example: `[1,2,3]::json->>2`
+  - Result: `3`
+- `->>`, right operand `text`, JSON field as text
+  - Example: `'{"a":1,"b":2}'::json->>'b'`
+  - Result: `2`
+- `#>`, right operand `text[]`, JSON object at path
+  - Example: `'{"a": {"b":{"c":"foo"}}}'::json#>'{a,b}'`
+  - Result: `{"c":"foo"}`
+- `#>>`, right operand `text[]`, JSON object at path as text
+  - Example: `'{"a":[1,2,3],"b":[4,5,6]}'::json#>>'{a,2}'`
+  - Result `3`
+
+#### PostgreSQL - JSONB Operators
+- `@>`, right operand `jsonb`, does the left JSON value contain within it the right value?
+  - `'{"a":1,"b":2}'::jsonb @> '{"b":2}'::jsonb`
+- `<@`, right operand `jsonb`, is the left JSON value contained within the right value?
+  - `'{"b":2}'::jsonb <@ '{"a":1,"b":2}'::jsonb`
+- `?`, right operand `text`, does the key/element string exist within the JSON value?
+  - `'{"a":1,"b":"2"}'::jsonb ? 'b'`
+- `?|`, right operand `text[]`, do any of these key/element strings exist?
+  - `'{"a":1,"b":2,"c":3}'::jsonb ?| array['b', 'c']`
+- `?&`, right operand `text[]`, do all of these key/element strings exist?
+  - `'["a", "b"]'::jsonb ?& array['a', 'b']`
+- `@>`, right operand `jsonb`, does the left JSON value contain within the right value?
+ - `'{"a":1"b":2}'::jsonb @> '{"b":2}'::jsonb`
+
+#### PostgreSQL - Arrays
+- Multidimensional array type independent of JSON
+- Works with existing types like `INTEGER`, `VARCHAR`, etc...
+- Much simpler to work with than arbitrary JSON values
+
+```sql
+CREATE TABLE UserAccount (
+  email VARCHAR(255) PRIMARY KEY,
+  names TEXT[] NOT NULL,
+  locations REAL[2][]
+);
+
+-- create values as strings
+INSERT INTO UserAccount
+VALUES('name@exampe.com', '{"John", "Doe"}', '{{39.983, 129.122}, {37.3433, 122.92733}')
+
+-- or using the array type
+INSERT INTO UserAccount
+VALUES('name@example.com',
+  ARRAY['John', 'Doe']
+  ARRAY[[39.983, 129.122], [37.3433, 122.92733]]
+);
+
+-- square brackers to access elements by id in an array
+SELECT (names[1] || ' ' || names[2]) AS fullname FROM UserAccount;
+
+-- range
+SELECT names[1:2] AS names FROM UserAccount;
+SELCT names[:2] AS names FROM UserAccount;
+```
+
+#### PostgreSQL - Array Inclusion Check
+- Use the `ANY` keyword to check whether a given value is present in an array
+- Use the `&&` operator to check for an overlap between arrays
+
+```sql
+SELECT email FROM UserAccount WHERE 'Doe' = ANY(names);
+SELECT ARRAY[4,5,6] && ARRAY[2,6,9,16]; -- true
+```
 
 -----------
 
