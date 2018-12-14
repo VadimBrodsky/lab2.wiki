@@ -919,6 +919,115 @@ SELECT email FROM UserAccount WHERE 'Doe' = ANY(names);
 SELECT ARRAY[4,5,6] && ARRAY[2,6,9,16]; -- true
 ```
 
+### Full-Text Search
+- Multiple words from the same root to be treated as a single concept
+- Omit stop words
+- Indexing instead of full-table scanning
+- PostgreSQL support great
+- MySQL support Ok
+- SQLite support no
+- May not need Lucene, Solr or Sphinx anymore
+- Based around the idea of a reverse index
+- Keep track of normalized keywords associated with each record
+  - MySQL does this automatically in caching tables
+  - PG recommended to create a new column
+
+#### Precision vs. Recall
+- Precision is the ratio of selected results that are relevant
+- Recall is the ratio of the relevant results are selected
+
+```sql
+-- PostgreSQL
+CREATE TABLE Whiskey (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  notes TEXT
+);
+
+ALTER TABLE Whiskey ADD COLUMN whiskey_fts tsvector;
+UPDATE Whiskey SET whiskey_fts = to_tsvector('english', name || ' ' || notes);
+```
+
+#### Full-Text Search Indices
+- In MySQL, create a `FULLTEXT `index on exactly the keys you will search against
+- In PostgreSQL create a `GIN` index on a `tsvector`, concatenating where appropriate
+
+```sql
+-- MySQL
+CREATE FULLTEXT INDEX whiskey_fts_idx ON Whiskey(name, notes);
+
+-- PostgreSQL
+CREATE INDEX whiskey_fts_idx ON Whiskey USING GIN (whiskey_fts);
+```
+
+#### Full-Text Search Selecting the Relevant Results
+- In MySQL 5.7.6+ use the `MATCH...AGAINST()` syntax
+  - `NATUARL LANGUAGE MODE` - is the default
+  - `BOOLEAN MODE` -allows for operators: `+Android -Samsung`
+  - Minimum search term length: 3 characters
+- In PostgreSQL query against the special `whiskey_fts` column
+  - Use the `to_tsquery()` function to convert a search term to a tsquery type
+  - The `@@` operator checks for a match between a tsvector and tsquery
+  - `&` (AND), `|` (OR) and `!` (NOT) operators may be used in search terms
+
+```sql
+-- MySQL
+SELECT * FROM Whiskey
+WHERE MATCH (name, notes) AGAINST ('sweet' IN BOOLEAN MODE);
+```
+
+```sql
+-- PostgreSQL
+SELECT * FROM Whiskey WHERE whiskey_fts @@ to_tsquery('dry');
+```
+
+### PubSub Messaging Pattern
+- Publisher and Subscriber have no direct knowledge of each other
+- Subscribe to, and publish a "topic"
+- Different from Observable / Observer, in that neither side has knowledge of the other
+- Results in improved scalability and loose coupling
+- If you are not subscribed you miss the message
+- PostgreSQL support is great, MySQL and SQLite do not support
+
+```javascript
+import * as pg from 'pg';
+
+export async function setupPubSub(pool: pg.Pool): Promise<pg.Client> {
+  const client = await pool.connect();
+
+  client.on('notification', (message: pg.Notification) => {
+    console.log('subscription fired', message.payload);
+  });
+  
+  client.query('LISTEN table_update');
+
+  return client;
+}
+```
+
+#### Firing a Message
+- Firing a message is done via the `NOTIFIY` command
+- Or by using `pg_notify(<channel>, <message>)` function
+- Payloads should be small, push a small signal and then pull something more substantial is response if necessary
+
+
+```sql
+NOTIFY 'message_channel', 'this is the message';
+PERFORM pg_notify('message_channel', 'this is the message');
+```
+
+#### Control Flow in SQL
+- MySQL has some limited support for control flow
+- PostgreSQL has its own procedural language, very similar to Oracle's PL/SQL
+- Use this in stored procedures and / or triggers
+
+```sql
+IF p.age >= 21 THEN SELECT * FROM Drinks WHERE hasAlcohol=false
+ELSE SELECT * FROM Drinks
+END IF
+```
+
+
 -----------
 
 
