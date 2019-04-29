@@ -1,3 +1,37 @@
+```firsh
+function dclj
+  docker run -it --rm -e USER=$USER -v "$PWD:/usr/src/" -w /usr/src/ clojure:openjdk-8-lein-alpine sh
+end
+```
+
+## Tooling
+- Leiningen - clojure project automation, generate, build, run, dependencies
+- Creates app scaffold
+- Uses `project.clj` as the configuration file
+- Source code goes into `src/<project_name>/core.clj`
+
+Genreate a new projet:
+```sh
+lein new app cojure-app
+```
+
+Build and run:
+```sh
+lein run
+```
+
+Run REPL:
+```sh
+lein repl
+```
+
+Generate a Java executable:
+```sh
+lein uberjar
+# run with java
+java -jar target/uberjar/project_name-0.1.0-SNAPSHOT.jar
+```
+
 ```clojure
 ;;
 ;;
