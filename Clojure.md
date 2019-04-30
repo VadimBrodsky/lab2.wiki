@@ -32,15 +32,15 @@ lein uberjar
 java -jar target/uberjar/project_name-0.1.0-SNAPSHOT.jar
 ```
 
-```clojure
-;;
-;;
-;; Clojure
-;;
-;;
+## Syntax
+Two kinds of structures or forms that Clojure evaluates to produce a value:
+- Literal representation of data structures
+- Operations, how you do things, `(operator operand1 operand2 ... operandn)`
 
-;; Simple Values - Literals
-;; Expressions that evaluate to themselves.
+### Simple Values - Literals
+- Expressions that evaluate to themselves
+
+```clojure
 42             ;; => 42 integer
 1.13           ;; => 1.13 decimal
 1/3            ;; => 1/3 ratio
@@ -57,25 +57,62 @@ nil            ;; => nil, absence of a value
 (+ 1 (+ 8 3))  ;; => 12, inner expression was evaluated first
 (/ 1 3)        ;; => 1/3, using division
 (/ 1 3.0)      ;; => 0.33333333
+```
+
+#### Simple Values Operations
+
+```clojure
+(srt "hello" " world")   ;; converts to strings / concatenates strings
+```
+
+#### Conditionals
+
+If expression
+
+```clojure
+(if boolean-form         ;; evaluates to truthy or falsey value
+  then-form
+  optional-else-form)    ;; if omitted clojure returs nil
+```
+
+Do expression, wrap multiple forms to run each one of them
+
+```clojure
+(if  true
+  (do (println "Success!")
+      "By Zeus hammer!")
+  (do (println "Failure!")
+      "By Aquaman's Trident!"))
+
+;; => Success!
+;; => "By Zeus hammer!"
+```
+
+When expression, combination of if and do, but without the else
+
+```clojure
+(when true
+  (println "Success!")
+  "Abracadabra")
+```
 
 
+### Data Collections
+- Clojure has lists, vectors, maps and sets
 
-;;
-;; Data Collections
-;; Clojure has lists, vectors, maps and sets
-;;
+#### Lists - collections of things in a given order
+- can mix and match values
+- commas or white space are used to separate items
 
-;;
-;; Lists - collections of things in a given order
-;;
-;; can mix and match values
-;; commas or white space are used to separate items
+
+```clojure
 '(1 2 "jam" :marmalade-jar)  ;; => (1 2 "jam" :marmalade-jar)
 '(1, 2, "jam", :bee)         ;; => (1 2 :jam :bee)
+```
 
+#### List Operations
 
-;; List functions
-
+```clojure
 ;; The list function to build a list
 (list 1 2 3 4 5)            ;; => (1 2 3 4 5)
 
@@ -112,10 +149,11 @@ nil            ;; => nil, absence of a value
 ;; data structure, for lists it will be at the beginning
 (conj '(:toast :butter) :jam)        ;; => (:jam:toast :butter)
 (conj '(:toast :butter) :jam :honey) ;; => (:honey :jam :toast :butter)
+```
 
-;;
-;; Vectors - a list with indexes
-;;
+#### Vectors - a list with indexes
+
+```clojure
 [:jar1 2 3 :jar2]
 
 ;; vectors also support first and rest
