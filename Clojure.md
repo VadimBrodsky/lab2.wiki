@@ -45,7 +45,8 @@ Two kinds of structures or forms that Clojure evaluates to produce a value:
 1.13           ;; => 1.13 decimal
 1/3            ;; => 1/3 ratio
 2/1            ;; => 2
-"jam"          ;; => "jam" string
+"jam"          ;; => jam string
+"\"news\""     ;; => "news" string
 :jam           ;; => :jam keywords, symbolic identifiers
 \j             ;; => \j single character j
 true           ;; => true, boolean
@@ -96,9 +97,55 @@ When expression, combination of if and do, but without the else
   "Abracadabra")
 ```
 
+Clojure has `nil`, `true`, and `false` values, `nil` is used to indicates no value.
+
+```clojure
+(nil? 1)      ;; => false
+(nil? nil)    ;; => true
+```
+
+- `nil` and `false` represent logical falseness
+- all other values are logically truthy
+
+Equality operator
+
+```clojure
+(= 1 1)        ;; => true
+(= nil nil)    ;; => true
+(= 1 2)        ;; => false
+```
+
+### Logical operators
+
+`or` returns either the first truthy value or the last value
+
+```clojure
+(or false nil :large_I_mean_venti :why_cant_I_just_say_large)   ;; => :large_I_mean_venti
+(or (= 0 1) (= "yes" "no"))                                     ;; => false
+(or nil)                                                        ;; => nil
+```
+
+`and` returns the first falsey value or, if no values are falsey the last truthy value
+
+```clojure
+(and :free_wifi :hot_coffee)                                    ;; => :hot_coffee
+(and :feeling_super_cool nil false)                             ;; => nil
+```
+
+### Naming Values
+- Use `def` to bind a name to a value in Clojure
+- In Clojures variables are immutable and cannot be re-assigned, they are constants
+
+```clojure
+(def names
+  ["John" "Jorah" "Jaime"])
+names
+;; => ["John" "Jorah" "Jaime"]
+```
 
 ### Data Collections
 - Clojure has lists, vectors, maps and sets
+- All Clojure data structures are immutable
 
 #### Lists - collections of things in a given order
 - can mix and match values
@@ -152,13 +199,19 @@ When expression, combination of if and do, but without the else
 ```
 
 #### Vectors - a list with indexes
+Similar to array, 0-indexed collection
 
 ```clojure
-[:jar1 2 3 :jar2]
+[:jar1 2 3 "wat" :jar2]                     ;; literal
+(vector "Stark" "Baratheon" "Targaryen")    ;; function constructor
 
 ;; vectors also support first and rest
 (first [:jar1 1 2 3 :jar2])   ;; => :jar1
 (rest [:jar1 1 2 3 :jar2])    ;; => (1 2 3 :jar2)
+
+;; index based get
+(get [3 2 1] 0)                     ;; => 3
+(get ["a" {:name "Snow"} "c"] 1)    ;; => {:name "Snow"}
 
 ;; fast access to index elements with the nth function, fast - goes by index
 (nth [:jar1 1 2 3 :jar2] 0)   ;; => :jar1
@@ -174,4 +227,48 @@ When expression, combination of if and do, but without the else
 ;; data structure, for vectors it will be at the end
 (conj [:toast :butter] :jam)        ;; => [:toast :butter :jam]
 (conj [:toast :butter] :jam :honey) ;; => [:toast :butter :jam :honey]
+```
+
+#### Hash Maps - dictionaries
+
+```clojure
+;; basic map
+{:first-name "John"
+  :last-name "Snow"}
+
+;; string key
+{"string-key" +}
+
+;; nested
+{:name {:first "John" :last "Snow"}}
+
+;; function instead of a literal
+(hash-map :a 1 :b 2)
+
+;; look up values
+(get {:a 0 :b 1} :b)                         ;; => 1
+(get {:a 0 :b {:c "nope"}} :b)               ;; => {:c "nope"}
+(get {:a 0 :b 1} :c)                         ;; => nil
+(get {:a 0 :b 1} :c "not here")              ;; => "not here" as the default
+
+;; nested look up
+(get-in {:a 0 :b {:c "inception"}} [:b :c])  ;; => "inception"
+
+;; lookup using the map as a function
+({:name "John Snow"} :name)                  ;; => "John Snow"
+
+;; lookup using keywords as functions
+(:name {:name "John Snow"})                  ;; => "John Snow"
+```
+
+#### Keywords
+Used as keys in maps, can be used as functions for lookup
+
+```clojure
+:a
+:42
+:_?
+
+(:a {:a 1 :b 2 :c 3})                        ;; => 1
+(:d {:a 1 :b 2 :c 3} "a default value")      ;; => "a default value"
 ```
