@@ -1,8 +1,6 @@
-```firsh
-function dclj
-  docker run -it --rm -e USER=$USER -v "$PWD:/usr/src/" -w /usr/src/ clojure:openjdk-8-lein-alpine sh
-end
-```
+## Docs
+- Clojure API [docs](http://clojure.github.io/clojure/)
+- [Cheatsheet](https://clojure.org/api/cheatsheet)
 
 ## Tooling
 - Leiningen - clojure project automation, generate, build, run, dependencies
@@ -10,7 +8,7 @@ end
 - Uses `project.clj` as the configuration file
 - Source code goes into `src/<project_name>/core.clj`
 
-Genreate a new projet:
+Generate a new project:
 ```sh
 lein new app cojure-app
 ```
@@ -23,7 +21,18 @@ lein run
 Run REPL:
 ```sh
 lein repl
+# or
+clj
 ```
+
+REPL commands:
+- The results of evaluating the 3 most recent expressions in the REPL are stored in `*1`, `*2` and `*3`
+- The `*e` special variable holds the last exception
+- Can print the stack trace via `(pst)`
+- Load a file into a REPL with `(load-file "core.clj")`
+- Load a library with `(require 'clojure.java.io)`
+- Documentation for functions `(doc str)`, doc strings can be added to any function by placing it immediately after the function name
+- Search for anything `doc` output matches a regular expression or string `(find-doc s)`
 
 Generate a Java executable:
 ```sh
